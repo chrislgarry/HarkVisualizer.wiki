@@ -29,7 +29,7 @@ Hark Visualizer backend was written in Python primary with the Tornado web serve
             'template_path': os.path.join(os.path.dirname(__file__), HTML_TEMPLATE_PATH)
         }
     
-* These settings are for passing to the Tornado application instance to map static files.
+These settings are for passing to the Tornado application instance to map static files.
 
     
         default_hark_config = {
@@ -46,29 +46,29 @@ Hark Visualizer backend was written in Python primary with the Tornado web serve
             ]
         }
     
-* This is the default configuration metadata that the Hark session is initialized with. It presumes the uploaded audio file is an 8-channel file with two unique speakers.
+This is the default configuration metadata that the Hark session is initialized with. It presumes the uploaded audio file is an 8-channel file with two unique speakers.
 
 ### Server Code
 
 #### Class HttpRequestHandler
 
-* The handler for HTTP requests sent to the server. Get requests are asynchronous and can be handled concurrently. The post request handles upload of the audio file in a subprocess via corountine, which is non-blocking, however when the web socket writes hark and speech recognition data back to the browser, this occurs on the same port, so HTTP requests may be queued when the port is very busy. Future work is to set up an Nginx server behind a load balancer, and to reduce contention for the port.
+The handler for HTTP requests sent to the server. Get requests are asynchronous and can be handled concurrently. The post request handles upload of the audio file in a subprocess via corountine, which is non-blocking, however when the web socket writes hark and speech recognition data back to the browser, this occurs on the same port, so HTTP requests may be queued when the port is very busy. Future work is to set up an Nginx server behind a load balancer, and to reduce contention for the port.
 
     
         def async_upload(file):
     
-* A function called asynchronously for non-blocking uploads
+A function called asynchronously for non-blocking uploads
 
 #### Class Hark
 
-* A simple wrapper around PyHarkSaas to inject logging and additional logic
+A simple wrapper around PyHarkSaas to inject logging and additional logic
 
 #### Class Speech
 
-* A wrapper around Speech Recognition module to inject additional logic. The Speech Recognition API is a module which supports multiple recognition APIs. Hark Visualizer uses the Bing Speech API, which is backed by an Azure instance hosting the API instance in west-us region (this was the only availability zone).
+A wrapper around Speech Recognition module to inject additional logic. The Speech Recognition API is a module which supports multiple recognition APIs. Hark Visualizer uses the Bing Speech API, which is backed by an Azure instance hosting the API instance in west-us region (this was the only availability zone).
 
 #### Class WebSocketHandler
-* This is where the main websocket work is done. A websocket is initiated in JavaScript by the browser when the user navigates to visualization.html:
+This is where the main websocket work is done. A websocket is initiated in JavaScript by the browser when the user navigates to visualization.html:
 
         // Connect to the remote websocket server
         var connection = new WebSocket("ws://harkvisualizer.com/websocket");
@@ -76,9 +76,9 @@ Hark Visualizer backend was written in Python primary with the Tornado web serve
 
 This triggers the Tornado web server to send the analysis results from Hark to the browser via this socket:
 
-#### Main socket event loop 
+### Main socket event loop 
     
-    # Invoked when socket is opened by browser
+#### open: Invoked when socket is opened by browser
     def open(self):
         log.info('Web socket connection established')
         # Do not hold packets for bandwidth optimization
@@ -86,6 +86,9 @@ This triggers the Tornado web server to send the analysis results from Hark to t
         # ioloop to wait before attempting to sending data 
         tornado.ioloop.IOLoop.instance().add_timeout(timedelta(seconds=1),
                                               self.send_data)
+
+#### send_data: Invoked after socket is opened by browser
+send_data is called from the socket open method. It initiates polling results from Hark and sending them to the browser. There are two main states associated with this (which would be better arranged as a state machine rather than the if else statements below). The first state occurs the first time it is called by open(). In this state, the main event loop retrieves results from Hark every second and memoizes any new results. This state completes when Hark indicates processing is complete, at which point the second state is entered. In the second state, the audio files for each source ID in the original results are downloaded one at a time and sent to Bing Speech API to be translated. The results of each translation are sent to the browser as soon as they complete. Once all audio files have been translated, the web socket is closed.
     
     def send_data(self, utterances_memo = []):
         if hark.client.getSessionID():
