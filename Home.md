@@ -81,7 +81,7 @@ This triggers the Tornado web server to send the analysis results from Hark to t
     # Invoked when socket is opened by browser
     def open(self):
         log.info('Web socket connection established')
-        \# Do not hold packets for bandwidth optimization
+        # Do not hold packets for bandwidth optimization
         self.set_nodelay(True)
         # ioloop to wait before attempting to sending data 
         tornado.ioloop.IOLoop.instance().add_timeout(timedelta(seconds=1),
