@@ -48,7 +48,7 @@ Hark Visualizer backend was written in Python primary with the Tornado web serve
     
 * This is the default configuration metadata that the Hark session is initialized with. It presumes the uploaded audio file is an 8-channel file with two unique speakers.
 
-### Server code
+### Server Code
 
 #### Class HttpRequestHandler
 
@@ -76,7 +76,7 @@ Hark Visualizer backend was written in Python primary with the Tornado web serve
 
 This triggers the Tornado web server to send the analysis results from Hark to the browser via this socket:
 
-### Main socket event loop 
+#### Main socket event loop 
     
     # Invoked when socket is opened by browser
     def open(self):
